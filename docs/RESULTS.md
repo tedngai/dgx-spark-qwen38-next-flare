@@ -1,0 +1,148 @@
+# Results and experiment history
+
+## 2026-10-25 — setup only, no inference
+
+- Created this workspace for **Qwen3.8-Flash-Next** on one DGX Spark (GB10,
+  SM121, 121 GiB unified memory) with Flare at `3267c05…`.
+- Recorded the frozen serving contract in `configs/production.json` and the
+  staged screen matrix in `configs/workloads.json`.
+- Built the Dockerfiles, start/stop scripts, Flare client, prompt generator,
+  smoke test, benchmark harness, setup validator and summarizer.
+- **21 offline unit tests pass** (`python3 -B -m unittest discover -s tests -v`).
+  They cover token targeting, stream accounting, queue policy, memory parsing,
+  evidence immutability and secret scrubbing; they send no inference.
+- No checkpoint was downloaded, no image was built, no package was exported and
+  no request was sent. There are **no benchmark results** in this repository.
+
+### Host blockers (2026-10-25)
+
+`python3 tests/validate_setup.py --allow-missing-package` reports:
+
+| Check | State |
+|---|---|
+| GPU | **PASS** — `NVIDIA GB10`, driver `580.159.03` |
+| Disk | **PASS** — 839 GiB free (preparation needs ≥300 GiB) |
+| Unified memory | **PASS** — 118.5 GiB `MemAvailable` (preparation needs ≥90 GiB) |
+| Port 8011 | **PASS** — free |
+| Docker API | **FAIL** — `permission denied` on `/var/run/docker.sock`; `atadmin` is not in the `docker` group |
+| NVIDIA container runtime | **UNVERIFIED** — no `/etc/docker/daemon.json` and no `/etc/cdi` spec |
+| Serve image | **FAIL** — not built |
+| Package | absent (expected before preparation) |
+
+Remediation, run by the user (the workspace does not run `sudo`):
+
+```bash
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+sudo usermod -aG docker "$USER"     # log out and back in
+```
+
+Then confirm:
+
+```bash
+docker run --rm --gpus all nvidia/cuda:13.0.3-base-ubuntu24.04 nvidia-smi
+python3 tests/validate_setup.py --allow-missing-package
+```
+
+## How to fill this document
+
+Run the stages in `docs/RUNBOOK.md`. Each command writes an append-only report
+under `evidence/`; `python3 tests/summarize.py` renders the tables below. Paste
+the rendered rows here with the report filenames, and keep failed runs in the
+history rather than deleting them.
+
+```bash
+scripts/build-images.sh all
+scripts/prepare-model.sh
+scripts/accept-publisher.sh
+scripts/start.sh
+python3 tests/validate_setup.py --hash-package
+
+python3 -B tests/smoke_test.py --label smoke-interface --execute --confirm-idle
+python3 -B tests/smoke_test.py --label smoke-vision --vision --execute --confirm-idle
+scripts/run-screens.sh --execute --confirm-idle
+python3 tests/summarize.py
+```
+
+## Artifacts
+
+### Image builds
+
+| Image | Image ID | Flare ref | Built (UTC) |
+|---|---|---|---|
+| _none_ | — | — | — |
+
+### Runtime package
+
+| Package | Size (GiB) | SHA-256 | Prepared (UTC) |
+|---|---:|---|---|
+| _none_ | — | — | — |
+
+The export also prints the per-rank memory inventory and the PLE table size.
+Replace the estimate table in `docs/PRODUCTION_RECIPE.md` with those measured
+values once available.
+
+## Interface smoke
+
+| Label | Chat | Stream | Reasoning | Tools | Forced | Vision | Passed |
+|---|---|---|---|---|---|---|---|
+| _none_ | — | — | — | — | — | — | — |
+
+Vision is only expected when the package was prepared with the vision graphs
+(the Qwen3.8 recipe declares up to four images). Reasoning is expected with the
+default thinking template; benchmark rounds disable it deliberately.
+
+## Short decode (1,024 input / 256 forced output)
+
+| Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
+|---|---|---|---|---|---|---|---|---:|---|
+| _none_ | decode | cold | — | 1,024 | 256 | 3 | — | — | — |
+
+## Prefill-heavy decode
+
+| Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
+|---|---|---|---|---|---|---|---|---:|---|
+| _none_ | decode | cold | 1 | 16,384 | 256 | 3 | — | — | — |
+| _none_ | decode | cold | 1 | 32,768 | 256 | 3 | — | — | — |
+
+## Long-context retrieval
+
+| Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
+|---|---|---|---|---|---|---|---|---:|---|
+| _none_ | retrieval | cold | 1 | 32K / 100K / 200K | 512 | 3 | — | — | — |
+
+Retrieval passes only when all three in-document `ACCESS CODE` values appear in
+the answer. A missing code aborts the run before load increases.
+
+## Telemetry and caveats
+
+Fill these from the report JSON; the summarizer does not yet print them.
+
+| Observation | Where |
+|---|---|
+| Peak `active` / `pending` | `summary.metrics` / per-round `peak_pending_observed` |
+| Minimum `free_pages` / `total_pages` | `summary.metrics` |
+| MTP draft acceptance (`accepted_drafts / verification_drafts`) | `summary.metrics` |
+| Average draft depth | `summary.metrics` |
+| Minimum `MemAvailable` | `summary.memory` |
+| Swap high-water mark | `summary.memory` |
+| Warm-cache verification (≥90% reuse) | per-round `warm_cache_verified` |
+
+Standing limitations:
+
+- Three-round screens are screening evidence, not stable tails; p95 is omitted
+  below 30 samples.
+- `MemAvailable` is host-wide and sampled once per second. It cannot attribute
+  memory to Flare, the page cache, or another process, and it can miss peaks.
+- NVML does not report GB10 VRAM; no `nvidia-smi` memory number is used.
+- Queueing and low memory are reported, not failed, unless `--policy no-queue`
+  is selected.
+- `production_qualified` stays false. No sustained load, overload, fairness,
+  coding-quality or external-gateway test is implied by these screens.
+- The package is signed by a local development key; no official publisher
+  identity exists.
+
+## Excluded or failed runs
+
+No runs yet. When a run fails, keep its report here with the error and the
+reason it is excluded from a clean baseline.

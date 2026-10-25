@@ -1,0 +1,25 @@
+# Flare configuration shared by preparation (ignition) and serving (flare run).
+# Paths are container paths; scripts mount the host directories onto them.
+
+[server]
+host = "0.0.0.0"
+port = 8000
+api_key = ""                      # Authentication comes from --api-key-file.
+
+[defaults]
+max_concurrency = 32              # Must fit the prepared catalog (32 captured).
+
+[memory]
+# GB10 shares DRAM with the OS. Preparation records this as the serving reserve
+# and `flare run` applies it unless --memory-limit overrides it.
+reserve = "4G"
+
+[prefix_cache]
+# Host prefix retention is disabled: on Spark it competes with weights and KV.
+memory = ""
+disk_limit = ""
+
+[paths]
+hub_cache = "/cache/huggingface/hub"
+kernel_cache = "/cache/flare/kernels"
+package_cache = "/cache/flare/packages"

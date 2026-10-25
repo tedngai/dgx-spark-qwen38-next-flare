@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+#
+# Preparation image: CUDA toolkit, Python 3.12, uv, Rust and the pinned Flare
+# checkout. Used once per package export; serving never uses this image.
+#
+# Build (arm64 on DGX Spark):
+#   docker build -f docker/Dockerfile.prepare -t flare-qwen38-prepare:3267c05 \
+#     --build-arg FLARE_REF=<commit> docker
+
+FROM nvidia/cuda:13.0.3-devel-ubuntu24.04
+
+ARG FLARE_REF=3267c054a1c3d8965191e4455d25da8bdb98f9b4
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build pkg-config protobuf-compiler \
+        libssl-dev python3.12-dev python3.12-venv python3-pip \
+        liburing-dev libibverbs-dev git curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# uv ships as a static binary; copying it avoids a pip bootstrap.
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:/usr/local/cuda/bin:$PATH \
+    CUDA_HOME=/usr/local/cuda \
+    UV_PROJECT_ENVIRONMENT=/opt/flare/.venv \
+    HF_HOME=/cache/huggingface \
+    TORCHINDUCTOR_CACHE_DIR=/cache/torchinductor \
+    TRITON_CACHE_DIR=/cache/triton \
+    CUDA_CACHE_PATH=/cache/cuda
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain 1.94.1 \
+    && chmod -R a+w "$RUSTUP_HOME" "$CARGO_HOME"
+
+WORKDIR /opt/flare
+RUN git init -q . \
+    && git remote add origin https://github.com/NVIDIA/flare-local-inference \
+    && git fetch -q --depth 1 origin "$FLARE_REF" \
+    && git checkout -q FETCH_HEAD \
+    && test -f pyproject.toml
+
+# Preparation and test extras; --locked pins torch, transformers and FlashInfer.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --extra prepare --extra test
+
+# The extension is rebuilt from source above; verify the CLI is importable.
+RUN .venv/bin/python -m ignition --help >/dev/null
+
+CMD ["bash"]

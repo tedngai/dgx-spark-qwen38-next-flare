@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "status": "Nothing has been run. The matrix below is staged, not approved; each invocation is one bounded workload with explicit --execute --confirm-idle.",
+  "automatic_execution": false,
+  "baseline_first": true,
+  "phases": [
+    {
+      "name": "smoke",
+      "kind": "smoke",
+      "command": "python3 -B tests/smoke_test.py --label smoke-interface",
+      "requires": "service healthy and idle",
+      "scope": "chat, stream, reasoning, tool call, forced output, tokenization; vision only with --vision"
+    },
+    {
+      "name": "short-decode",
+      "kind": "benchmark",
+      "mode": "decode",
+      "prompt_tokens": 1024,
+      "output_tokens": 256,
+      "concurrency": [1, 2, 4, 8],
+      "cache": ["cold", "warm"],
+      "rounds": 3,
+      "requires": "smoke passed"
+    },
+    {
+      "name": "prefill-heavy",
+      "kind": "benchmark",
+      "mode": "decode",
+      "prompt_tokens": [16384, 32768],
+      "output_tokens": 256,
+      "concurrency": [1],
+      "cache": ["cold"],
+      "rounds": 3,
+      "requires": "short-decode passed at every requested concurrency"
+    },
+    {
+      "name": "long-retrieval",
+      "kind": "benchmark",
+      "mode": "retrieval",
+      "prompt_tokens": [32768, 100000, 200000],
+      "output_tokens": 512,
+      "concurrency": [1],
+      "cache": ["cold"],
+      "rounds": 3,
+      "requires": "prefill-heavy passed and MemAvailable stayed above the warning threshold"
+    },
+    {
+      "name": "near-limit",
+      "kind": "benchmark",
+      "mode": "retrieval",
+      "cases": [
+        {"prompt_tokens": 250000, "output_tokens": 512, "concurrency": 1}
+      ],
+      "requires": "separate approval after lower-load results; one request only"
+    }
+  ],
+  "deferred": [
+    "concurrency above 8 on short inputs (the package captures 32; measure deliberately)",
+    "sustained load, queue saturation, overload and fairness",
+    "coding-agent and financial-document quality",
+    "history-draft A/B (--history-drafts on/off) with a stable --prompt-set-id",
+    "MTP draft depth A/B at serving time (--mtp-draft-tokens 0..5)",
+    "KV-cache-limit context vs memory",
+    "multi-Spark tensor parallel"
+  ]
+}

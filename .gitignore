@@ -1,0 +1,20 @@
+# Local state is never committed.
+.env
+.benchmark.lock
+__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
+
+# Large artifacts: checkpoint cache, runtime package, logs.
+cache/
+packages/
+logs/
+
+# Generated secrets and trust material.
+secrets/
+state/
+
+# Development signing key and its public profile are machine-specific.
+config/development-signing-key.pem
+config/development-publisher.json

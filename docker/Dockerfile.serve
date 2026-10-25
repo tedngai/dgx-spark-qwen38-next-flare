@@ -1,0 +1,61 @@
+# syntax=docker/dockerfile:1
+#
+# Serving image: the Flare Rust runtime only. No Python, no CUDA toolkit.
+# Mirrors the upstream Flare container, with a configurable runtime UID so the
+# host's bind mounts stay readable, and CA certificates for publisher lookups.
+#
+# Build (arm64 on DGX Spark):
+#   docker build -f docker/Dockerfile.serve -t flare-qwen38-serve:3267c05 \
+#     --build-arg FLARE_REF=<commit> docker
+
+FROM rust:1.94.1-slim-trixie AS build
+
+ARG FLARE_REF=3267c054a1c3d8965191e4455d25da8bdb98f9b4
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential cmake nasm pkg-config protobuf-compiler git \
+    && if [ "$(dpkg --print-architecture)" = arm64 ]; then \
+        apt-get install -y --no-install-recommends libibverbs-dev; \
+    fi \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN git init -q . \
+    && git remote add origin https://github.com/NVIDIA/flare-local-inference \
+    && git fetch -q --depth 1 origin "$FLARE_REF" \
+    && git checkout -q FETCH_HEAD
+
+ARG TARGETARCH
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=flare-target-${TARGETARCH},target=/src/flare/target \
+    cargo build --locked --release --manifest-path flare/Cargo.toml --bin flare \
+    && install -Dm755 flare/target/release/flare /out/flare \
+    && strip /out/flare
+
+FROM debian:trixie-slim
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG UID=1000
+ARG GID=1000
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgcc-s1 ca-certificates \
+    && if [ "$(dpkg --print-architecture)" = arm64 ]; then \
+        apt-get install -y --no-install-recommends libibverbs1 ibverbs-providers; \
+    fi \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid "${GID}" flare \
+    && useradd --uid "${UID}" --gid flare --create-home --no-log-init \
+        --shell /usr/sbin/nologin flare
+
+COPY --from=build /src/LICENSE /src/NOTICE /usr/share/doc/flare/
+COPY --from=build /out/flare /usr/local/bin/flare
+
+USER flare
+WORKDIR /home/flare
+EXPOSE 8000
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/flare"]
+CMD ["--help"]

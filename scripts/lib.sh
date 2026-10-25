@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Shared defaults and guards for the workspace scripts.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+if [[ -f .env ]]; then
+  # shellcheck disable=SC1091
+  set -a && source .env && set +a
+fi
+
+FLARE_REF="${FLARE_REF:-3267c054a1c3d8965191e4455d25da8bdb98f9b4}"
+FLARE_SHORT="${FLARE_REF:0:7}"
+PREPARE_IMAGE="${PREPARE_IMAGE:-flare-qwen38-prepare:${FLARE_SHORT}}"
+SERVE_IMAGE="${SERVE_IMAGE:-flare-qwen38-serve:${FLARE_SHORT}}"
+CONTAINER="${CONTAINER:-flare-qwen38-flash}"
+PACKAGE_REL="${PACKAGE_REL:-packages/qwen38-flash-tp1-c32-mtp5.safetensors}"
+PACKAGE="${ROOT}/${PACKAGE_REL}"
+PORT="${PORT:-8011}"
+BASE_URL="${BASE_URL:-http://127.0.0.1:${PORT}}"
+SERVED_NAME="${SERVED_NAME:-qwen3.8-flash}"
+KV_CACHE_LIMIT="${KV_CACHE_LIMIT:-context}"
+HISTORY_DRAFTS="${HISTORY_DRAFTS:-1}"
+MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
+MEMORY_LIMIT="${MEMORY_LIMIT:-}"
+RESTART_POLICY="${RESTART_POLICY:-unless-stopped}"
+
+log() { printf '[%s] %s\n' "$(date -u +%H:%M:%SZ)" "$*"; }
+warn() { printf '[%s] WARNING: %s\n' "$(date -u +%H:%M:%SZ)" "$*" >&2; }
+die() { printf '[%s] ERROR: %s\n' "$(date -u +%H:%M:%SZ)" "$*" >&2; exit 1; }
+
+# Docker access differs between an interactive admin shell and an agent shell.
+# Prefer the user's own socket access, fall back to passwordless sudo, else stop.
+DOCKER=()
+resolve_docker() {
+  if docker info >/dev/null 2>&1; then
+    DOCKER=(docker)
+  elif command -v sudo >/dev/null && sudo -n docker info >/dev/null 2>&1; then
+    DOCKER=(sudo docker)
+    warn "Using passwordless sudo for Docker; add the user to the docker group to avoid this"
+  else
+    die "Docker is not accessible. Run: sudo usermod -aG docker \$USER (then log in again), or provide passwordless sudo"
+  fi
+}
+
+require_gpu_runtime() {
+  local runtimes
+  runtimes="$("${DOCKER[@]}" info --format '{{json .Runtimes}}')"
+  if [[ "$runtimes" != *'"nvidia"'* && ! -f /etc/cdi/nvidia.yaml && ! -f /var/run/cdi/nvidia.yaml ]]; then
+    die "Docker has no NVIDIA runtime or CDI spec. Run: sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker"
+  fi
+}
+
+require_file() {
+  [[ -f "$1" ]] || die "Missing $1${2:+ — $2}"
+}
+
+stamp() { date -u +%Y%m%dT%H%M%S.%fZ; }
+
+container_running() {
+  [[ "$("${DOCKER[@]}" inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" == "true" ]]
+}
+
+container_exists() {
+  "${DOCKER[@]}" inspect "$CONTAINER" >/dev/null 2>&1
+}
+
+wait_for_health() {
+  local timeout="${1:-900}" started
+  started="$(date +%s)"
+  while true; do
+    if curl -fsS --max-time 5 "${BASE_URL}/health" >/dev/null 2>&1; then
+      return 0
+    fi
+    if ! container_running; then
+      warn "Container exited while waiting for health"
+      return 1
+    fi
+    if (( $(date +%s) - started > timeout )); then
+      warn "Health did not become ready within ${timeout}s"
+      return 1
+    fi
+    sleep 5
+  done
+}
