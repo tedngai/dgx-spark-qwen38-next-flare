@@ -110,10 +110,6 @@ Export snapshot: 120.01 GiB device used / 1.61 GiB free, 75.80 GiB package
 fixed mappings, 112 graphs, 3,984 kernels. The measured breakdown replaces the
 estimate table in `docs/PRODUCTION_RECIPE.md`.
 
-The export also prints the per-rank memory inventory and the PLE table size.
-Replace the estimate table in `docs/PRODUCTION_RECIPE.md` with those measured
-values once available.
-
 ## Interface smoke
 
 | Label | Chat | Stream | Reasoning | Tools | Forced | Vision | Passed |
@@ -152,12 +148,12 @@ Fill these from the report JSON; the summarizer does not yet print them.
 
 | Observation | Where |
 |---|---|
-| Peak `active` / `pending` | `summary.metrics` / per-round `peak_pending_observed` |
-| Minimum `free_pages` / `total_pages` | `summary.metrics` |
-| MTP draft acceptance (`accepted_drafts / verification_drafts`) | `summary.metrics` |
-| Average draft depth | `summary.metrics` |
-| Minimum `MemAvailable` | `summary.memory` |
-| Swap high-water mark | `summary.memory` |
+| Peak `active` / `pending` | `metrics.summary.peak_active` / `peak_pending` |
+| Minimum `free_pages` / `total_pages` | `metrics.summary.minimum_free_pages` / `total_pages` |
+| MTP draft acceptance (`accepted_drafts / verification_drafts`) | `metrics.summary.draft_acceptance_fraction` |
+| Average draft depth | `metrics.summary.average_draft_depth` |
+| Minimum `MemAvailable` | `memory.minimum_mem_available_bytes` |
+| Swap high-water mark | `memory.maximum_swap_used_bytes` |
 | Warm-cache verification (≥90% reuse) | per-round `warm_cache_verified` |
 
 Standing limitations:
@@ -215,3 +211,38 @@ check liburing, kernel/container policy and locked-memory limits
 
 Docker's default container memlock is 8 MiB (`ulimit -l` = 8192). Preparation and
 serving now pass `--ulimit memlock=-1`; the host limit is already unlimited.
+
+### 2026-10-26 — C4 screens (invalid bounded token-vector completion)
+
+Two C4 decode runs aborted the engine after earlier runs had succeeded:
+
+- `evidence/short-c4-cold-20261026-20261026T011735.953284Z.json` failed in
+  round 2 after two clean rounds. All four streams returned
+  `server_error: invalid bounded token-vector completion`; the container
+  exited and restarted (`RestartCount=1`). The run's
+  `metrics.summary.minimum_free_pages` was **29** of **4,128**.
+- `evidence/probe-c4-r3b-20261026T012055.096173Z.json` failed in round 0 on the
+  next consecutive C4 run, again with all four streams failing together.
+
+Two of ten C4 rounds failed; C1 and C2 rounds did not. The failure is
+intermittent, not a deterministic concurrency limit.
+
+The message comes from Flare's completion validation
+(`helios/src/execution/transport.rs`): a speculative completion whose
+`verification_width`, emitted/offered/accepted draft counts, mask or token
+vector is inconsistent aborts the engine (`Error: Execution(Completion(...))`).
+The engine exits rather than returning an admission error.
+
+Page accounting points at snapshot retention rather than live KV: a fresh
+server reports 4,128 free pages of 64 tokens, one 1,032-token request consumes
+about 177 pages (17 cached), and each additional C4 request about 161 pages.
+That is ~10.3K tokens per 1,288-token sequence. The startup log reports 29
+shared snapshot slots, and 4,128 / 29 ≈ 142 pages per slot, so a completed
+request appears to pin roughly one slot. `ensure_resources` is supposed to
+evict snapshots and otherwise return `AdmissionError::Capacity`; the observed
+abort is therefore an engine defect under snapshot pressure, not a capacity
+policy that the workspace can tune.
+
+Screens after this point restart the container before each run so every screen
+starts with an empty snapshot pool. Both aborted runs stay in `evidence/`, and
+the retry labels are reported separately.
