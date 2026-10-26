@@ -68,7 +68,7 @@ require_file() {
   [[ -f "$1" ]] || die "Missing $1${2:+ — $2}"
 }
 
-stamp() { date -u +%Y%m%dT%H%M%S.%fZ; }
+stamp() { date -u +%Y%m%dT%H%M%S.%6NZ; }
 
 container_running() {
   [[ "$("${DOCKER[@]}" inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" == "true" ]]
