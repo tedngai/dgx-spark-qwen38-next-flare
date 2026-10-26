@@ -183,10 +183,10 @@ after a restart
 (`evidence/short-c4-cold-20261026-retry-20261026T012805.453562Z.json`). The
 abort is described under *Excluded or failed runs*.
 
-Cold scaling is close to linear up to C8: 37.4 → 49.6 → 79.2 → 102.9 tok/s,
-while per-request latency and TTFT grow. Warm runs reach the same throughput
-but fail their ≥90% prefix-reuse gate; no reuse was observed
-(`cached_tokens` 0).
+Aggregate throughput rises from 37.4 to 102.9 tok/s between C1 and C8 (2.75×),
+while TTFT grows from 0.67 to 4.48 s and per-request latency rises. Warm runs
+reach similar throughput but fail their ≥90% prefix-reuse gate; no reuse was
+observed (`cached_tokens` 0).
 
 ## Prefill-heavy decode
 
