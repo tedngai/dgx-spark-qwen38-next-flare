@@ -13,7 +13,7 @@ its TP1 recipes: NVFP4 weights, FP8 KV pages, a learned MTP drafter, and a
 kernels, compiles forwards and captures CUDA graphs; serving then runs from a
 Rust binary with no Python and no CUDA toolkit.
 
-## Production recipe (planned)
+## Production recipe (measured)
 
 | Setting | Value |
 |---|---|
@@ -98,8 +98,21 @@ several tokens per delta.
 
 ## Benchmark results
 
-No runs yet. Tables are generated from `evidence/` by `tests/summarize.py`; the
-worked format lives in [`docs/RESULTS.md`](docs/RESULTS.md).
+Measured on 2026-10-26 with the frozen package, one workload per freshly
+restarted server. Full tables, telemetry and caveats:
+[`docs/RESULTS.md`](docs/RESULTS.md).
+
+| Screen | Result |
+|---|---|
+| Short decode, 1,024 in / 256 out | 37.4 tok/s at C1, 49.6 at C2, 79.2 at C4, 102.9 at C8 |
+| Short-decode TTFT | 0.67 s (C1) to 4.48 s (C8) |
+| Prefill-heavy TTFT | 6.3 s at 16K, 12.2 s at 32K |
+| Retrieval TTFT | 12.3 s at 32K, 37.4 s at 100K, 76.8 s at 200K |
+| Retrieval accuracy | all three codes found in all nine rounds |
+| Warm prefix reuse | 0% — warm screens fail their ≥90% gate |
+| C4 stability | 3 of 10 rounds aborted the engine; retry passed |
+
+`tests/summarize.py` renders every attempt from `evidence/`, including failures.
 
 ## Measurement policy
 

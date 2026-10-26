@@ -73,6 +73,11 @@ under `evidence/`; `python3 tests/summarize.py` renders the tables below. Paste
 the rendered rows here with the report filenames, and keep failed runs in the
 history rather than deleting them.
 
+The summarizer lists every attempt, including retries and aborted runs. The
+tables below select one report per row; where the canonical attempt failed, the
+row names the `-retry` or `-clean` label and the failure stays in *Excluded or
+failed runs*.
+
 ```bash
 scripts/build-images.sh all
 scripts/prepare-model.sh
@@ -110,51 +115,129 @@ Export snapshot: 120.01 GiB device used / 1.61 GiB free, 75.80 GiB package
 fixed mappings, 112 graphs, 3,984 kernels. The measured breakdown replaces the
 estimate table in `docs/PRODUCTION_RECIPE.md`.
 
+### Serving state (measured)
+
+`python3 tests/validate_setup.py --hash-package --expect-running` passed every
+check: package SHA-256 matched, the served profile showed no drift, `/health`
+was ready, and the container ran with 0 restarts and no OOM kill.
+
+| Observation | Measured |
+|---|---|
+| Served name / checkpoint | `qwen3.8-flash` / `nvidia/Qwen3.8-Flash-Next-FP4-Local` |
+| Context / concurrency / prefill chunk | 262,144 tokens / 32 / 4,096 |
+| Allocate model memory | 75.8 GiB GPU, 0.0 GiB host |
+| Load weights | 72.7 GiB |
+| Cache plan | 79.72 GiB loaded, 25.41 GiB budget, 4 GiB reserve |
+| KV allocation | 7.3 GiB, 264,192 tokens, 64-token pages, 29 snapshot slots |
+| PLE table | disk-backed, 1,024 MiB row cache |
+| Host `MemAvailable` while serving | ~30 GiB |
+| Ready after start | ~26 s |
+
 ## Interface smoke
 
 | Label | Chat | Stream | Reasoning | Tools | Forced | Vision | Passed |
 |---|---|---|---|---|---|---|---|
-| _none_ | — | — | — | — | — | — | — |
+| `smoke-interface` | pass | pass | pass | pass | pass | — | yes |
+| `smoke-vision` | pass | pass | pass | pass | pass | pass | yes |
 
-Vision is only expected when the package was prepared with the vision graphs
-(the Qwen3.8 recipe declares up to four images). Reasoning is expected with the
-default thinking template; benchmark rounds disable it deliberately.
+Reports: `evidence/smoke-interface-20261026T011620.439912Z.json` and
+`evidence/smoke-vision-20261026T011626.335513Z.json`. Vision is only expected
+when the package was prepared with the vision graphs (the Qwen3.8 recipe
+declares up to four images). Reasoning is expected with the default thinking
+template; benchmark rounds disable it deliberately.
 
 ## Short decode (1,024 input / 256 forced output)
 
+Every run started from a freshly restarted container (empty snapshot pool) and
+used a fresh prompt set. Aggregate throughput is completion tokens divided by
+elapsed time for the request.
+
 | Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
 |---|---|---|---|---|---|---|---|---:|---|
-| _none_ | decode | cold | — | 1,024 | 256 | 3 | — | — | — |
+| `short-c1-cold-20261026` | decode | cold | 1 | 1,024 | 256 | 3 | 37.35 | 0.665 s | yes |
+| `short-c2-cold-20261026` | decode | cold | 2 | 1,024 | 256 | 3 | 49.60 | 1.238 s | yes |
+| `short-c4-cold-20261026` † | decode | cold | 4 | 1,024 | 256 | 3 | 79.17 | 2.188 s | yes |
+| `short-c8-cold-20261026` | decode | cold | 8 | 1,024 | 256 | 3 | 102.94 | 4.484 s | yes |
+| `short-c1-warm-20261026` | decode | warm | 1 | 1,024 | 256 | 3 | 34.82 | 0.560 s | no (reuse 0%) |
+| `short-c2-warm-20261026` | decode | warm | 2 | 1,024 | 256 | 3 | 56.09 | 1.392 s | no (reuse 0%) |
+| `short-c4-warm-20261026` | decode | warm | 4 | 1,024 | 256 | 3 | 78.88 | 2.344 s | no (reuse 0%) |
+| `short-c8-warm-20261026` | decode | warm | 8 | 1,024 | 256 | 3 | 101.86 | 5.190 s | no (reuse 0%) |
+
+† The first C4 attempt aborted the engine in round 2; this row is the retry
+after a restart
+(`evidence/short-c4-cold-20261026-retry-20261026T012805.453562Z.json`). The
+abort is described under *Excluded or failed runs*.
+
+Cold scaling is close to linear up to C8: 37.4 → 49.6 → 79.2 → 102.9 tok/s,
+while per-request latency and TTFT grow. Warm runs reach the same throughput
+but fail their ≥90% prefix-reuse gate; no reuse was observed
+(`cached_tokens` 0).
 
 ## Prefill-heavy decode
 
 | Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
 |---|---|---|---|---|---|---|---|---:|---|
-| _none_ | decode | cold | 1 | 16,384 | 256 | 3 | — | — | — |
-| _none_ | decode | cold | 1 | 32,768 | 256 | 3 | — | — | — |
+| `prefill-16384-c1-cold-20261026` | decode | cold | 1 | 16,384 | 256 | 3 | 19.73 | 6.321 s | yes |
+| `prefill-32768-c1-cold-20261026` | decode | cold | 1 | 32,768 | 256 | 3 | 13.47 | 12.161 s | yes |
+
+TTFT scales with prompt length: 6.3 s at 16K and 12.2 s at 32K, about
+0.37 ms per prompt token in both cases. The aggregate rate falls because the
+same 256 output tokens are spread over a longer prefill.
 
 ## Long-context retrieval
 
 | Label | Mode | Cache | C | Prompt | Out | Rounds | Median aggregate tok/s | TTFT p50 | Passed |
 |---|---|---|---|---|---|---|---|---:|---|
-| _none_ | retrieval | cold | 1 | 32K / 100K / 200K | 512 | 3 | — | — | — |
+| `retrieval-32768-c1-cold-20261026` | retrieval | cold | 1 | 32,768 | 512 | 3 | 1.53 | 12.317 s | yes |
+| `retrieval-100000-c1-cold-20261026` | retrieval | cold | 1 | 100,000 | 512 | 3 | 0.66 | 37.394 s | yes |
+| `retrieval-200000-c1-cold-20261026` | retrieval | cold | 1 | 200,000 | 512 | 3 | 0.25 | 76.815 s | yes |
 
 Retrieval passes only when all three in-document `ACCESS CODE` values appear in
-the answer. A missing code aborts the run before load increases.
+the answer. All nine rounds (three sizes × three rounds) returned all three
+codes. The answers are short (15–29 tokens), so the aggregate rate is dominated
+by prefill; TTFT is the useful number here. Achieved prompts were 32,775,
+99,997 and 199,995 tokens against targets of 32K, 100K and 200K.
+
+The first 200K attempts were rejected before inference because the prompt
+fitter's tokenizer probe crossed the 262,144-token context and the server
+answered 400 instead of a count. `tests/benchmark.py` now treats that specific
+rejection as "above any target" and backs the fit off; the 100K and 200K rows
+above are the clean reruns on a quiet server.
 
 ## Telemetry and caveats
 
-Fill these from the report JSON; the summarizer does not yet print them.
+From each selected report's `metrics.summary` and `memory` blocks.
 
-| Observation | Where |
-|---|---|
-| Peak `active` / `pending` | `metrics.summary.peak_active` / `peak_pending` |
-| Minimum `free_pages` / `total_pages` | `metrics.summary.minimum_free_pages` / `total_pages` |
-| MTP draft acceptance (`accepted_drafts / verification_drafts`) | `metrics.summary.draft_acceptance_fraction` |
-| Average draft depth | `metrics.summary.average_draft_depth` |
-| Minimum `MemAvailable` | `memory.minimum_mem_available_bytes` |
-| Swap high-water mark | `memory.maximum_swap_used_bytes` |
-| Warm-cache verification (≥90% reuse) | per-round `warm_cache_verified` |
+| Label | Peak active | Min free pages | Draft acceptance | Avg depth | Min `MemAvailable` | Max swap |
+|---|---:|---:|---:|---:|---:|---:|
+| `short-c1-cold` | 1 | 3,778 | 0.701 | 1.50 | 30.04 GiB | 13.4 MiB |
+| `short-c2-cold` | 2 | 3,460 | 0.632 | 1.08 | 30.04 GiB | 13.4 MiB |
+| `short-c4-cold` | 4 | 2,318 | 0.590 | 2.00 | 29.68 GiB | 29.3 MiB |
+| `short-c8-cold` | 8 | 350 | 0.668 | 1.18 | 29.77 GiB | 29.3 MiB |
+| `short-c1-warm` | 1 | 3,926 | 0.583 | 1.87 | 29.83 GiB | 29.3 MiB |
+| `short-c2-warm` | 2 | 3,630 | 0.561 | 1.90 | 30.05 GiB | 13.6 MiB |
+| `short-c4-warm` | 4 | 2,974 | 0.637 | 1.70 | 29.86 GiB | 13.5 MiB |
+| `short-c8-warm` | 8 | 1,662 | 0.652 | 1.43 | 30.07 GiB | 13.5 MiB |
+| `prefill-16384-c1` | 1 | 3,058 | 0.674 | 1.35 | 30.07 GiB | 13.5 MiB |
+| `prefill-32768-c1` | 1 | 2,290 | 0.708 | 1.33 | 30.05 GiB | 13.5 MiB |
+| `retrieval-32768-c1` | 2 | 2,171 | 0.873 | 2.62 | 29.99 GiB | 13.5 MiB |
+| `retrieval-100000-c1` | 1 | 715 | 0.882 | 2.43 | 29.90 GiB | 13.4 MiB |
+| `retrieval-200000-c1` | 1 | 843 | 1.000 | 1.78 | 29.80 GiB | 13.4 MiB |
+
+Field paths: `metrics.summary.peak_active`, `minimum_free_pages`,
+`draft_acceptance_fraction`, `average_draft_depth`;
+`memory.minimum_mem_available_bytes`, `memory.maximum_swap_used_bytes`;
+per-round `warm_cache_verified`.
+
+KV capacity is the dominant state signal. A fresh server has 4,128 pages of 64
+tokens. The C8 cold run completed 24 requests and left 350 pages free; C4
+completed 12 and left 2,318. That is about **150–160 pages per completed
+request**, or ~10K tokens, for a 1,280-token sequence. The startup log reports
+29 shared snapshot slots, and 4,128 / 29 ≈ 142 pages per slot, so a completed
+request appears to pin roughly one slot. After about 25 completed requests in
+one server lifetime, admitting more work requires evicting snapshots. This is a
+capacity observation, separate from the C4 abort, which also occurred with
+3,226 pages free.
 
 Standing limitations:
 
@@ -165,6 +248,10 @@ Standing limitations:
 - NVML does not report GB10 VRAM; no `nvidia-smi` memory number is used.
 - Queueing and low memory are reported, not failed, unless `--policy no-queue`
   is selected.
+- Warm-cache rows measure throughput but fail the reuse gate: this profile
+  retains no cross-request prefix cache (see below).
+- Retrieval aggregate rates count completion tokens only and are dominated by
+  prefill; use TTFT for long-context comparisons.
 - `production_qualified` stays false. No sustained load, overload, fairness,
   coding-quality or external-gateway test is implied by these screens.
 - The package is signed by a local development key; no official publisher
@@ -214,38 +301,50 @@ serving now pass `--ulimit memlock=-1`; the host limit is already unlimited.
 
 ### 2026-10-26 — C4 screens (invalid bounded token-vector completion)
 
-Two C4 decode runs aborted the engine after earlier runs had succeeded:
+Three C4 decode rounds aborted the engine; C1, C2 and C8 rounds did not.
 
 - `evidence/short-c4-cold-20261026-20261026T011735.953284Z.json` failed in
   round 2 after two clean rounds. All four streams returned
   `server_error: invalid bounded token-vector completion`; the container
-  exited and restarted (`RestartCount=1`). The run's
-  `metrics.summary.minimum_free_pages` was **29** of **4,128**.
-- `evidence/probe-c4-r3b-20261026T012055.096173Z.json` failed in round 0 on the
-  next consecutive C4 run, again with all four streams failing together.
+  exited and restarted (`RestartCount=1`). `minimum_free_pages` was **29** of
+  4,128.
+- `evidence/probe-c4-r3b-20261026T012055.096173Z.json` failed in round 0 with
+  1,448 pages free.
+- `evidence/short-c4-cold-20261026-20261026T012523.976618Z.json` failed in
+  round 1 after four clean requests, with 3,226 pages free.
 
-Two of ten C4 rounds failed; C1 and C2 rounds did not. The failure is
-intermittent, not a deterministic concurrency limit.
+Three of ten attempted C4 rounds failed, at three different free-page levels.
+Page pressure is therefore not a sufficient explanation; the failure is
+intermittent.
 
 The message comes from Flare's completion validation
 (`helios/src/execution/transport.rs`): a speculative completion whose
-`verification_width`, emitted/offered/accepted draft counts, mask or token
+`verification_width`, emitted/offered/accepted draft counts, copy mask or token
 vector is inconsistent aborts the engine (`Error: Execution(Completion(...))`).
-The engine exits rather than returning an admission error.
+The engine exits rather than returning an admission error. Identifying which
+field is out of range needs engine instrumentation that the pinned image does
+not expose.
 
-Page accounting points at snapshot retention rather than live KV: a fresh
-server reports 4,128 free pages of 64 tokens, one 1,032-token request consumes
-about 177 pages (17 cached), and each additional C4 request about 161 pages.
-That is ~10.3K tokens per 1,288-token sequence. The startup log reports 29
-shared snapshot slots, and 4,128 / 29 ≈ 142 pages per slot, so a completed
-request appears to pin roughly one slot. `ensure_resources` is supposed to
-evict snapshots and otherwise return `AdmissionError::Capacity`; the observed
-abort is therefore an engine defect under snapshot pressure, not a capacity
-policy that the workspace can tune.
+The retry after a restart passed, and the C4 row in the short-decode table is
+that retry. Screens restart the container before each run so each one starts
+with an empty snapshot pool; every aborted attempt stays in `evidence/`.
 
-Screens after this point restart the container before each run so every screen
-starts with an empty snapshot pool. Both aborted runs stay in `evidence/`, and
-the retry labels are reported separately.
+### 2026-10-26 — 200K retrieval rejected before inference (harness bug)
+
+The first two 200K retrieval attempts failed before sending a prompt:
+
+```
+HTTP 400: prompt exceeds model context; context is limited by the checkpoint
+and available cache capacity
+```
+
+The prompt fitter doubles candidate sizes until the token count passes the
+target. For a 200K target the probe crossed the 262,144-token context first,
+and the server correctly rejected the probe instead of counting it. The harness
+treated that as fatal. `tests/benchmark.py` now maps that specific rejection to
+a count above any target so the fit backs off. The 100K and 200K rows in the
+retrieval table are clean reruns after the fix (commit `6f19d35`); both failed
+attempts remain in `evidence/`.
 
 ### 2026-10-26 — warm-cache screens (no prefix reuse observed)
 

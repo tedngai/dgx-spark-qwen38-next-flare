@@ -1,0 +1,735 @@
+{
+  "schema_version": 1,
+  "harness_revision": "flare-capacity-v1",
+  "kind": "benchmark",
+  "label": "probe-pages-c1",
+  "started_at": "20261026T012220.284096Z",
+  "run_id": "120ec3d725474b40b0b92d591460542c",
+  "workload": {
+    "label": "probe-pages-c1",
+    "profile": "production",
+    "base_url": "http://127.0.0.1:8011",
+    "container": "flare-qwen38-flash",
+    "mode": "decode",
+    "cache": "cold",
+    "warmup_passes": 1,
+    "concurrency": 1,
+    "prompt_tokens": 1024,
+    "output_tokens": 64,
+    "rounds": 1,
+    "arrival_stagger_seconds": 0.0,
+    "seed": 20261025,
+    "thinking": "off",
+    "prompt_set_id": null,
+    "timeout": 900,
+    "policy": "capacity",
+    "memory_warning_mib": 8192,
+    "audit_container": false
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "samples": [
+        {
+          "elapsed_seconds": 2.468336636200547,
+          "ttft_seconds": 0.6596636157482862,
+          "last_text_seconds": 2.464936099946499,
+          "completion_tokens": 64,
+          "prompt_tokens": 1029,
+          "cached_tokens": 0,
+          "average_tpot_seconds_estimate": 0.028655118796797024,
+          "decode_tokens_per_second_estimate": 34.89777889567768,
+          "end_to_end_tokens_per_second": 25.928392044009726,
+          "stream_events": 67,
+          "usage": {
+            "prompt_tokens": 1029,
+            "completion_tokens": 64,
+            "total_tokens": 1093,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "answer_excerpt": "# Technical Deep Dive: Optimizing LLM Inference Servers\n\nLarge Language Model (LLM) inference is fundamentally different from traditional web server workloads. The computational graph is dynamic, the memory footprint is massive and variable, and the cost of computation is dominated by memory bandwidth rather than raw floating-point operations (FLO",
+          "answer_excerpt_truncated": false,
+          "retrieved_codes": {},
+          "retrieval_passed": true,
+          "prompt_sha256": "ffec462db88dc6986dfb119b4339062f669ee12bd897e5591ee9f3ddb3f1af3b",
+          "prompt_target_tokens": 1024,
+          "prompt_actual_tokens": 1018,
+          "client_index": 0,
+          "client_start_offset_seconds": 0.00031464360654354095
+        }
+      ],
+      "errors": [],
+      "started_at": "20261026T012220.323645Z",
+      "arrival_schedule": {
+        "mode": "synchronized",
+        "stagger_seconds": 0.0,
+        "planned_offsets_seconds": [
+          0.0
+        ]
+      },
+      "elapsed_seconds": 2.4689819552004337,
+      "peak_pending_observed": 0,
+      "aggregate_tokens_per_second": 25.921615127723538,
+      "metrics_after": {
+        "at": "20261026T012222.793393Z",
+        "active": 0,
+        "pending": 0,
+        "completed": 1,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 64,
+        "reused_tokens": 0,
+        "free_pages": 3951,
+        "total_pages": 4128,
+        "draft_steps": 76,
+        "verify_steps": 31,
+        "verification_drafts": 76,
+        "verification_rounds": 31,
+        "accepted_drafts": 32,
+        "draft_rounds": 30
+      },
+      "service_ready": true,
+      "completed": true
+    }
+  ],
+  "passed": true,
+  "capacity_passed": true,
+  "quality_scope": "Synthetic forced-output speed only; not coding quality",
+  "policy": {
+    "mode": "capacity",
+    "memory_warning_mib": 8192,
+    "note": "Queueing and memory are reported; only completed work is a capacity gate"
+  },
+  "warnings": [],
+  "metrics": {
+    "samples": [
+      {
+        "at": "20261026T012220.299856Z",
+        "active": 0,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 0,
+        "generated_tokens": 0,
+        "reused_tokens": 0,
+        "free_pages": 4128,
+        "total_pages": 4128,
+        "draft_steps": 0,
+        "verify_steps": 0,
+        "verification_drafts": 0,
+        "verification_rounds": 0,
+        "accepted_drafts": 0,
+        "draft_rounds": 0
+      },
+      {
+        "at": "20261026T012220.501111Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 0,
+        "generated_tokens": 0,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 0,
+        "verify_steps": 0,
+        "verification_drafts": 0,
+        "verification_rounds": 0,
+        "accepted_drafts": 0,
+        "draft_rounds": 0
+      },
+      {
+        "at": "20261026T012220.703314Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 0,
+        "generated_tokens": 0,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 0,
+        "verify_steps": 0,
+        "verification_drafts": 0,
+        "verification_rounds": 0,
+        "accepted_drafts": 0,
+        "draft_rounds": 0
+      },
+      {
+        "at": "20261026T012220.905060Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 0,
+        "generated_tokens": 0,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 0,
+        "verify_steps": 0,
+        "verification_drafts": 0,
+        "verification_rounds": 0,
+        "accepted_drafts": 0,
+        "draft_rounds": 0
+      },
+      {
+        "at": "20261026T012221.106825Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 2,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 5,
+        "verify_steps": 1,
+        "verification_drafts": 5,
+        "verification_rounds": 1,
+        "accepted_drafts": 0,
+        "draft_rounds": 1
+      },
+      {
+        "at": "20261026T012221.309177Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 14,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 15,
+        "verify_steps": 5,
+        "verification_drafts": 15,
+        "verification_rounds": 5,
+        "accepted_drafts": 8,
+        "draft_rounds": 5
+      },
+      {
+        "at": "20261026T012221.511628Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 23,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 21,
+        "verify_steps": 8,
+        "verification_drafts": 21,
+        "verification_rounds": 8,
+        "accepted_drafts": 14,
+        "draft_rounds": 7
+      },
+      {
+        "at": "20261026T012221.714227Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 28,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 30,
+        "verify_steps": 11,
+        "verification_drafts": 30,
+        "verification_rounds": 11,
+        "accepted_drafts": 16,
+        "draft_rounds": 10
+      },
+      {
+        "at": "20261026T012221.916481Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 33,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 39,
+        "verify_steps": 14,
+        "verification_drafts": 39,
+        "verification_rounds": 14,
+        "accepted_drafts": 18,
+        "draft_rounds": 13
+      },
+      {
+        "at": "20261026T012222.118765Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 39,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 51,
+        "verify_steps": 18,
+        "verification_drafts": 51,
+        "verification_rounds": 18,
+        "accepted_drafts": 20,
+        "draft_rounds": 17
+      },
+      {
+        "at": "20261026T012222.321264Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 48,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 59,
+        "verify_steps": 22,
+        "verification_drafts": 59,
+        "verification_rounds": 22,
+        "accepted_drafts": 25,
+        "draft_rounds": 21
+      },
+      {
+        "at": "20261026T012222.523731Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 56,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 67,
+        "verify_steps": 26,
+        "verification_drafts": 67,
+        "verification_rounds": 26,
+        "accepted_drafts": 29,
+        "draft_rounds": 25
+      },
+      {
+        "at": "20261026T012222.725592Z",
+        "active": 1,
+        "pending": 0,
+        "completed": 0,
+        "failed": 0,
+        "prefill_tokens": 1029,
+        "generated_tokens": 61,
+        "reused_tokens": 0,
+        "free_pages": 4109,
+        "total_pages": 4128,
+        "draft_steps": 73,
+        "verify_steps": 29,
+        "verification_drafts": 73,
+        "verification_rounds": 29,
+        "accepted_drafts": 31,
+        "draft_rounds": 28
+      }
+    ],
+    "errors": [],
+    "summary": {
+      "sample_count": 13,
+      "peak_active": 1,
+      "peak_pending": 0,
+      "minimum_free_pages": 4109,
+      "total_pages": 4128,
+      "generated_tokens": 61,
+      "prefill_tokens": 1029,
+      "reused_tokens": 0,
+      "completed_requests": 0,
+      "failed_requests": 0,
+      "verification_drafts": 73,
+      "accepted_drafts": 31,
+      "verification_rounds": 29,
+      "draft_acceptance_fraction": 0.4246575342465753,
+      "average_draft_depth": 2.5172413793103448,
+      "counter_scope": "Counters are deltas from the pre-run idle snapshot, not server-lifetime totals",
+      "limitation": "Sampled gauges; short spikes can be missed between 0.2 s polls"
+    }
+  },
+  "memory": {
+    "samples": [
+      {
+        "mem_total_bytes": 130596102144,
+        "mem_available_bytes": 32074977280,
+        "cached_bytes": 30924427264,
+        "swap_total_bytes": 17179865088,
+        "swap_free_bytes": 17149042688
+      },
+      {
+        "mem_total_bytes": 130596102144,
+        "mem_available_bytes": 32071401472,
+        "cached_bytes": 30924431360,
+        "swap_total_bytes": 17179865088,
+        "swap_free_bytes": 17149042688
+      },
+      {
+        "mem_total_bytes": 130596102144,
+        "mem_available_bytes": 32071659520,
+        "cached_bytes": 30924431360,
+        "swap_total_bytes": 17179865088,
+        "swap_free_bytes": 17149042688
+      }
+    ],
+    "errors": [],
+    "sample_count": 3,
+    "mem_total_bytes": 130596102144,
+    "minimum_mem_available_bytes": 32071401472,
+    "median_mem_available_bytes": 32071659520,
+    "maximum_swap_used_bytes": 30822400,
+    "limitation": "Sampled MemAvailable is host-wide. It cannot attribute memory to Flare, the page cache, or another process, and one-second samples can miss peaks.",
+    "low_memory_warning": false
+  },
+  "server_before": {
+    "health": {
+      "status": "ok",
+      "http_status": 200
+    },
+    "model": {
+      "id": "qwen3.8-flash",
+      "object": "model",
+      "created": 1792977689,
+      "owned_by": "local",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "parent": null,
+      "max_model_len": 262144,
+      "permission": [
+        {
+          "id": "modelperm-1792977689-0",
+          "object": "model_permission",
+          "created": 1792977689,
+          "allow_create_engine": false,
+          "allow_sampling": true,
+          "allow_logprobs": true,
+          "allow_search_indices": false,
+          "allow_view": true,
+          "allow_fine_tuning": false,
+          "organization": "*",
+          "group": null,
+          "is_blocking": false
+        }
+      ],
+      "flare": {
+        "vocab_size": 248320,
+        "max_top_logprobs": 20,
+        "max_concurrency": 32,
+        "prefill_chunk_size": 4096,
+        "default_max_tokens": 262144,
+        "sampling_defaults": {
+          "seed": 0,
+          "temperature": 1.0,
+          "top_p": 0.949999988079071,
+          "min_p": 0.0,
+          "repetition_penalty": 1.0,
+          "presence_penalty": 0.0,
+          "frequency_penalty": 0.0,
+          "top_k": 20
+        },
+        "sampling_ranges": {
+          "temperature": {
+            "min": 0.699999988079071,
+            "max": 1.0
+          },
+          "top_k": null,
+          "top_p": {
+            "min": 0.800000011920929,
+            "max": 0.949999988079071
+          },
+          "min_p": null,
+          "repetition_penalty": null,
+          "presence_penalty": {
+            "min": 0.0,
+            "max": 2.0
+          },
+          "frequency_penalty": null
+        },
+        "max_images_per_prompt": 262144,
+        "max_image_tokens_per_prompt": 262144,
+        "image_feature_window_tokens": 16384,
+        "max_image_tokens_per_image": 4096,
+        "max_image_pixels": 67108864,
+        "max_image_bytes": 33554432,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      }
+    },
+    "config": {
+      "status": "ready",
+      "served_model_name": "qwen3.8-flash",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "context_length": 262144,
+      "max_concurrency": 32,
+      "prefill_chunk_size": 4096,
+      "default_max_tokens": 262144,
+      "max_images_per_prompt": 262144,
+      "image_feature_window_tokens": 16384,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "sampling_defaults": {
+        "seed": 0,
+        "temperature": 1.0,
+        "top_p": 0.949999988079071,
+        "min_p": 0.0,
+        "repetition_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "top_k": 20
+      }
+    }
+  },
+  "profile": {
+    "schema_version": 1,
+    "name": "production",
+    "status": "Not yet prepared or measured on this host. Placeholders marked null are filled from the first export; expected_config is the recipe contract and is verified by every benchmark.",
+    "hardware": {
+      "platform": "DGX Spark",
+      "soc": "NVIDIA GB10",
+      "compute_capability": "SM121",
+      "unified_memory_gib": 121,
+      "cpus": 20,
+      "gpus": 1,
+      "tensor_parallel": 1
+    },
+    "model": {
+      "recipe": "qwen3.8-flash",
+      "repository": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "revision": "b9ce18a6887e18c089fdea8509a33e63429a3300",
+      "served_model_name": "qwen3.8-flash",
+      "canonical_served_name": "Qwen3.8-Flash-Next"
+    },
+    "engine": {
+      "name": "flare",
+      "repository": "https://github.com/NVIDIA/flare-local-inference",
+      "ref": "3267c054a1c3d8965191e4455d25da8bdb98f9b4",
+      "note": "Research prototype; SM120/SM121 only. Packages are signed and require publisher acceptance."
+    },
+    "image": {
+      "prepare_tag": "flare-qwen38-prepare:3267c05",
+      "serve_tag": "flare-qwen38-serve:3267c05"
+    },
+    "package": {
+      "path": "packages/qwen38-flash-tp1-c32-mtp5.safetensors",
+      "sha256": null,
+      "size_bytes": null,
+      "entry_path": null,
+      "prepared_at": null,
+      "preparation": {
+        "gpus": [
+          0
+        ],
+        "max_concurrency": 32,
+        "prefill_chunk_size": 4096,
+        "mtp_draft_tokens": 5,
+        "speculative_token_capacity": 128,
+        "autotune_effort": "off"
+      }
+    },
+    "serving": {
+      "gpus": [
+        0
+      ],
+      "kv_cache_limit": "context",
+      "history_drafts": true,
+      "embedding_table_storage": "disk",
+      "embedding_table_cache_size": "1GiB",
+      "scheduler_policy": "balanced",
+      "context_length": 262144,
+      "prefill_chunk_size": 4096,
+      "max_concurrency": 32
+    },
+    "expected_config": {
+      "served_model_name": "qwen3.8-flash",
+      "context_length": 262144,
+      "max_concurrency": 32,
+      "prefill_chunk_size": 4096
+    },
+    "host": {
+      "minimum_free_gib": 300,
+      "minimum_available_gib": 90,
+      "port": 8011
+    },
+    "qualification": {
+      "production_qualified": false,
+      "open_items": [
+        "Sustained load, overload, fairness and multi-user capacity are unmeasured",
+        "Coding and financial-document quality are out of scope for this harness",
+        "The MTP/history-draft acceptance rate is reported, not tuned",
+        "Package signing uses the local development key; no official publisher identity"
+      ]
+    }
+  },
+  "initial_metrics": {
+    "at": "20261026T012220.299027Z",
+    "active": 0,
+    "pending": 0,
+    "completed": 0,
+    "failed": 0,
+    "prefill_tokens": 0,
+    "generated_tokens": 0,
+    "reused_tokens": 0,
+    "free_pages": 4128,
+    "total_pages": 4128,
+    "draft_steps": 0,
+    "verify_steps": 0,
+    "verification_drafts": 0,
+    "verification_rounds": 0,
+    "accepted_drafts": 0,
+    "draft_rounds": 0
+  },
+  "prompt_set_id": "120ec3d725474b40b0b92d591460542c",
+  "token_targeting": [
+    {
+      "target": 1024,
+      "actual": 1018,
+      "sentences": 22,
+      "short_clauses": 3
+    }
+  ],
+  "server_after": {
+    "health": {
+      "status": "ok",
+      "http_status": 200
+    },
+    "model": {
+      "id": "qwen3.8-flash",
+      "object": "model",
+      "created": 1792977689,
+      "owned_by": "local",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "parent": null,
+      "max_model_len": 262144,
+      "permission": [
+        {
+          "id": "modelperm-1792977689-0",
+          "object": "model_permission",
+          "created": 1792977689,
+          "allow_create_engine": false,
+          "allow_sampling": true,
+          "allow_logprobs": true,
+          "allow_search_indices": false,
+          "allow_view": true,
+          "allow_fine_tuning": false,
+          "organization": "*",
+          "group": null,
+          "is_blocking": false
+        }
+      ],
+      "flare": {
+        "vocab_size": 248320,
+        "max_top_logprobs": 20,
+        "max_concurrency": 32,
+        "prefill_chunk_size": 4096,
+        "default_max_tokens": 262144,
+        "sampling_defaults": {
+          "seed": 0,
+          "temperature": 1.0,
+          "top_p": 0.949999988079071,
+          "min_p": 0.0,
+          "repetition_penalty": 1.0,
+          "presence_penalty": 0.0,
+          "frequency_penalty": 0.0,
+          "top_k": 20
+        },
+        "sampling_ranges": {
+          "temperature": {
+            "min": 0.699999988079071,
+            "max": 1.0
+          },
+          "top_k": null,
+          "top_p": {
+            "min": 0.800000011920929,
+            "max": 0.949999988079071
+          },
+          "min_p": null,
+          "repetition_penalty": null,
+          "presence_penalty": {
+            "min": 0.0,
+            "max": 2.0
+          },
+          "frequency_penalty": null
+        },
+        "max_images_per_prompt": 262144,
+        "max_image_tokens_per_prompt": 262144,
+        "image_feature_window_tokens": 16384,
+        "max_image_tokens_per_image": 4096,
+        "max_image_pixels": 67108864,
+        "max_image_bytes": 33554432,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      }
+    },
+    "config": {
+      "status": "ready",
+      "served_model_name": "qwen3.8-flash",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "context_length": 262144,
+      "max_concurrency": 32,
+      "prefill_chunk_size": 4096,
+      "default_max_tokens": 262144,
+      "max_images_per_prompt": 262144,
+      "image_feature_window_tokens": 16384,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "sampling_defaults": {
+        "seed": 0,
+        "temperature": 1.0,
+        "top_p": 0.949999988079071,
+        "min_p": 0.0,
+        "repetition_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "top_k": 20
+      }
+    }
+  },
+  "configuration_drift": {},
+  "summary": {
+    "sample_count": 1,
+    "median_aggregate_tokens_per_second": 25.921615127723538,
+    "median_end_to_end_tokens_per_second_per_request": 25.928392044009726,
+    "latency_p50_seconds": 2.468336636200547,
+    "latency_p95_seconds": null,
+    "ttft_p50_seconds": 0.6596636157482862,
+    "ttft_p95_seconds": null,
+    "decode_tokens_per_second_p50_estimate": 34.89777889567768,
+    "percentile_caveat": "p95 omitted below 30 samples; larger sample counts still needed for reliable tails"
+  },
+  "finished_at": "20261026T012222.794826Z",
+  "completed_requests": 1,
+  "expected_requests": 1,
+  "production_qualified": false
+}
