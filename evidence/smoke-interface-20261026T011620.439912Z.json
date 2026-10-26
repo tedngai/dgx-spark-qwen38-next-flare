@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "kind": "smoke",
+  "label": "smoke-interface",
+  "started_at": "20261026T011620.439889Z",
+  "run_id": "fdcad2c468d74158b1d53687b3b86859",
+  "passed": true,
+  "server": {
+    "health": {
+      "status": "ok",
+      "http_status": 200
+    },
+    "model": {
+      "id": "qwen3.8-flash",
+      "object": "model",
+      "created": 1792977155,
+      "owned_by": "local",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "parent": null,
+      "max_model_len": 262144,
+      "permission": [
+        {
+          "id": "modelperm-1792977155-0",
+          "object": "model_permission",
+          "created": 1792977155,
+          "allow_create_engine": false,
+          "allow_sampling": true,
+          "allow_logprobs": true,
+          "allow_search_indices": false,
+          "allow_view": true,
+          "allow_fine_tuning": false,
+          "organization": "*",
+          "group": null,
+          "is_blocking": false
+        }
+      ],
+      "flare": {
+        "vocab_size": 248320,
+        "max_top_logprobs": 20,
+        "max_concurrency": 32,
+        "prefill_chunk_size": 4096,
+        "default_max_tokens": 262144,
+        "sampling_defaults": {
+          "seed": 0,
+          "temperature": 1.0,
+          "top_p": 0.949999988079071,
+          "min_p": 0.0,
+          "repetition_penalty": 1.0,
+          "presence_penalty": 0.0,
+          "frequency_penalty": 0.0,
+          "top_k": 20
+        },
+        "sampling_ranges": {
+          "temperature": {
+            "min": 0.699999988079071,
+            "max": 1.0
+          },
+          "top_k": null,
+          "top_p": {
+            "min": 0.800000011920929,
+            "max": 0.949999988079071
+          },
+          "min_p": null,
+          "repetition_penalty": null,
+          "presence_penalty": {
+            "min": 0.0,
+            "max": 2.0
+          },
+          "frequency_penalty": null
+        },
+        "max_images_per_prompt": 262144,
+        "max_image_tokens_per_prompt": 262144,
+        "image_feature_window_tokens": 16384,
+        "max_image_tokens_per_image": 4096,
+        "max_image_pixels": 67108864,
+        "max_image_bytes": 33554432,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      }
+    },
+    "config": {
+      "status": "ready",
+      "served_model_name": "qwen3.8-flash",
+      "root": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "context_length": 262144,
+      "max_concurrency": 32,
+      "prefill_chunk_size": 4096,
+      "default_max_tokens": 262144,
+      "max_images_per_prompt": 262144,
+      "image_feature_window_tokens": 16384,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "sampling_defaults": {
+        "seed": 0,
+        "temperature": 1.0,
+        "top_p": 0.949999988079071,
+        "min_p": 0.0,
+        "repetition_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "top_k": 20
+      }
+    }
+  },
+  "profile": {
+    "schema_version": 1,
+    "name": "production",
+    "status": "Not yet prepared or measured on this host. Placeholders marked null are filled from the first export; expected_config is the recipe contract and is verified by every benchmark.",
+    "hardware": {
+      "platform": "DGX Spark",
+      "soc": "NVIDIA GB10",
+      "compute_capability": "SM121",
+      "unified_memory_gib": 121,
+      "cpus": 20,
+      "gpus": 1,
+      "tensor_parallel": 1
+    },
+    "model": {
+      "recipe": "qwen3.8-flash",
+      "repository": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "revision": "b9ce18a6887e18c089fdea8509a33e63429a3300",
+      "served_model_name": "qwen3.8-flash",
+      "canonical_served_name": "Qwen3.8-Flash-Next"
+    },
+    "engine": {
+      "name": "flare",
+      "repository": "https://github.com/NVIDIA/flare-local-inference",
+      "ref": "3267c054a1c3d8965191e4455d25da8bdb98f9b4",
+      "note": "Research prototype; SM120/SM121 only. Packages are signed and require publisher acceptance."
+    },
+    "image": {
+      "prepare_tag": "flare-qwen38-prepare:3267c05",
+      "serve_tag": "flare-qwen38-serve:3267c05"
+    },
+    "package": {
+      "path": "packages/qwen38-flash-tp1-c32-mtp5.safetensors",
+      "sha256": null,
+      "size_bytes": null,
+      "entry_path": null,
+      "prepared_at": null,
+      "preparation": {
+        "gpus": [
+          0
+        ],
+        "max_concurrency": 32,
+        "prefill_chunk_size": 4096,
+        "mtp_draft_tokens": 5,
+        "speculative_token_capacity": 128,
+        "autotune_effort": "off"
+      }
+    },
+    "serving": {
+      "gpus": [
+        0
+      ],
+      "kv_cache_limit": "context",
+      "history_drafts": true,
+      "embedding_table_storage": "disk",
+      "embedding_table_cache_size": "1GiB",
+      "scheduler_policy": "balanced",
+      "context_length": 262144,
+      "prefill_chunk_size": 4096,
+      "max_concurrency": 32
+    },
+    "expected_config": {
+      "served_model_name": "qwen3.8-flash",
+      "context_length": 262144,
+      "max_concurrency": 32,
+      "prefill_chunk_size": 4096
+    },
+    "host": {
+      "minimum_free_gib": 300,
+      "minimum_available_gib": 90,
+      "port": 8011
+    },
+    "qualification": {
+      "production_qualified": false,
+      "open_items": [
+        "Sustained load, overload, fairness and multi-user capacity are unmeasured",
+        "Coding and financial-document quality are out of scope for this harness",
+        "The MTP/history-draft acceptance rate is reported, not tuned",
+        "Package signing uses the local development key; no official publisher identity"
+      ]
+    }
+  },
+  "checks": {
+    "chat": {
+      "passed": true,
+      "seconds": 0.3499127998948097,
+      "answer_excerpt": "FLARE-READY-ad6f65e4"
+    },
+    "stream": {
+      "passed": true,
+      "seconds": 0.3156798165291548,
+      "events": 11,
+      "answer_excerpt": "1 2 3 4 5"
+    },
+    "reasoning": {
+      "passed": true,
+      "seconds": 1.9350105859339237,
+      "reasoning_characters": 191,
+      "answer_excerpt": "The train\u2019s average speed is **80 km/h**.",
+      "note": "Reasoning is expected because Qwen thinking defaults on"
+    },
+    "tool_call": {
+      "passed": true,
+      "seconds": 1.1565170213580132,
+      "tool_calls": [
+        {
+          "id": "call_chatcmpl-1-4_0_0",
+          "type": "function",
+          "function": {
+            "name": "lookup_room",
+            "arguments": "{\"room_id\":\"B204\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    "forced_output": {
+      "passed": true,
+      "completion_tokens": 8,
+      "prompt_tokens": 16
+    },
+    "tokenize": {
+      "passed": true,
+      "prompt_tokens": 6
+    }
+  },
+  "finished_at": "20261026T011624.606376Z"
+}
