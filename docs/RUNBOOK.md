@@ -68,12 +68,13 @@ scripts/stop.sh --remove         # stop and delete
 
 `start.sh` publishes `127.0.0.1:8011` by default (`PORT`, `BIND_ADDR`). The
 container runs with `--restart unless-stopped`, `--ipc=host` and
-`--security-opt seccomp=unconfined`.
+`--security-opt seccomp=unconfined` and `--ulimit memlock=-1`.
 
-The seccomp override is required: Docker's builtin profile returns `EPERM` for
-`io_uring_setup`, which Flare's weight loader and disk-backed PLE table use. The
-containers run trusted NVIDIA images on a single-tenant host; do not reuse this
-setting for untrusted workloads.
+The overrides are required: Docker's builtin profile returns `EPERM` for
+`io_uring_setup`, and the default 8 MiB memlock limit makes io_uring bounce
+allocation fail with `ENOMEM`. Flare's weight loader and disk-backed PLE table
+use io_uring registered buffers. The containers run trusted NVIDIA images on a
+single-tenant host; do not reuse these settings for untrusted workloads.
 
 ## 5. Smoke and screens
 

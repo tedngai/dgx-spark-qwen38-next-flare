@@ -199,3 +199,15 @@ The host reports `kernel.io_uring_disabled = 0` and unlimited memlock. A direct
 `io_uring_setup` probe returns `EPERM` under Docker's builtin seccomp profile
 and succeeds with `--security-opt seccomp=unconfined`. Preparation and serving
 now use that option; the trade-off is documented in `docs/RUNBOOK.md`.
+
+### 2026-10-25 — preparation attempt 3 (io_uring memlock)
+
+With seccomp unconfined, `io_uring_setup` succeeded but bounce allocation failed:
+
+```
+RuntimeError: io_uring bounce initialization failed: Cannot allocate memory;
+check liburing, kernel/container policy and locked-memory limits
+```
+
+Docker's default container memlock is 8 MiB (`ulimit -l` = 8192). Preparation and
+serving now pass `--ulimit memlock=-1`; the host limit is already unlimited.

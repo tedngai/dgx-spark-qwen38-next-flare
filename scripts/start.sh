@@ -76,6 +76,7 @@ log "Starting ${CONTAINER} from ${SERVE_IMAGE} on ${BIND_ADDR:-127.0.0.1}:${PORT
   --restart "$RESTART_POLICY" \
   --gpus all --ipc=host \
   --security-opt seccomp=unconfined \
+  --ulimit memlock=-1 \
   --user "$(id -u):$(id -g)" \
   -e HOME=/home/flare \
   -p "${BIND_ADDR:-127.0.0.1}:${PORT}:8000" \
