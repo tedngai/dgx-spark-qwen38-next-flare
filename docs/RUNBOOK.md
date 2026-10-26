@@ -95,6 +95,19 @@ scripts/run-screens.sh --execute --confirm-idle --only short-decode
 Every invocation is one bounded workload; the runner stops at the first failure.
 Reports land in `evidence/` and are never overwritten.
 
+A completed request appears to pin a snapshot slot in the KV pool. The pool is
+sized to 29 slots, so a long sequence of runs in one server lifetime can exhaust
+it and, on this engine ref, abort the process with `invalid bounded token-vector
+completion` (see `docs/RESULTS.md`). For repeatable screens, restart the
+container before each run:
+
+```bash
+scripts/stop.sh && scripts/start.sh
+```
+
+The screens reported in `docs/RESULTS.md` were run that way: one workload per
+fresh server. Failed attempts remain in `evidence/`.
+
 ## 6. Render results
 
 ```bash
