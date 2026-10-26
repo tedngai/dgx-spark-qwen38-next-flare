@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -108,6 +109,41 @@ class StreamTests(unittest.TestCase):
                       "usage": {"prompt_tokens": 1, "completion_tokens": 1}}])
         with self.assertRaises(RuntimeError):
             benchmark.consume_stream(lines, 0.0, clock=FakeClock())
+
+
+class BoundedTokenCountTests(unittest.TestCase):
+    class Rejecting:
+        def __init__(self, detail):
+            self.detail = detail
+
+        def token_count(self, text):
+            raise urllib.error.HTTPError("u", 400, f"Bad Request: {self.detail}", {}, None)
+
+    def test_context_overflow_counts_as_above_any_target(self):
+        count = benchmark.bounded_token_count(self.Rejecting("prompt exceeds model context"), "x")
+        self.assertGreater(count, 1 << 20)
+
+    def test_other_http_errors_still_raise(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            benchmark.bounded_token_count(self.Rejecting("something else"), "x")
+
+    def test_fit_backs_off_from_an_over_context_probe(self):
+        class Capped:
+            def __init__(self):
+                self.calls = 0
+
+            def token_count(self, text):
+                self.calls += 1
+                if len(text.split()) > 400:
+                    raise urllib.error.HTTPError(
+                        "u", 400, "Bad Request: prompt exceeds model context", {}, None)
+                return len(text.split())
+
+        capped = Capped()
+        fitted = prompts.fit_text(lambda t: benchmark.bounded_token_count(capped, t),
+                                  300, "m-1", ())
+        self.assertLessEqual(fitted["tokens"], 300)
+        self.assertGreater(fitted["tokens"], 200)
 
 
 class PromptTests(unittest.TestCase):

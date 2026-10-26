@@ -9,6 +9,7 @@ import statistics
 import subprocess
 import threading
 import time
+import urllib.error
 import uuid
 
 from common import (Client, DEFAULT_CONTAINER, DEFAULT_PROFILE, DEFAULT_URL, check_budget,
@@ -16,6 +17,26 @@ from common import (Client, DEFAULT_CONTAINER, DEFAULT_PROFILE, DEFAULT_URL, che
                     scrub, stamp, verify_profile, write_json)
 from host_memory import memory_status, sample_memory, summarize_memory
 from prompts import build_prompts
+
+# Above any target the prompt fitter can use; returned for probes that the
+# server rejects because they exceed the model context.
+OVER_CONTEXT = 1 << 31
+
+
+def bounded_token_count(client, text):
+    """Token count for a fitting probe that may exceed the model context.
+
+    Prompt fitting doubles candidates until the count passes the target. A
+    candidate can cross the model context before it crosses the target, and the
+    server then answers 400 instead of counting. Treat that probe as larger than
+    any target so the search backs off; other HTTP errors still propagate.
+    """
+    try:
+        return client.token_count(text)
+    except urllib.error.HTTPError as error:
+        if "prompt exceeds model context" in str(error):
+            return OVER_CONTEXT
+        raise
 
 
 def iter_events(lines):
@@ -285,7 +306,7 @@ def run(args, report):
 
     def count(text):
         if text not in measured:
-            measured[text] = client.token_count(text)
+            measured[text] = bounded_token_count(client, text)
         return measured[text]
 
     def prompts_for(namespace):
