@@ -78,7 +78,7 @@ scripts/build-images.sh all
 scripts/prepare-model.sh
 scripts/accept-publisher.sh
 scripts/start.sh
-python3 tests/validate_setup.py --hash-package
+python3 tests/validate_setup.py --hash-package --expect-running
 
 python3 -B tests/smoke_test.py --label smoke-interface --execute --confirm-idle
 python3 -B tests/smoke_test.py --label smoke-vision --vision --execute --confirm-idle
@@ -104,7 +104,11 @@ Both images were built on the Spark. Inside the prepare image,
 
 | Package | Size (GiB) | SHA-256 | Prepared (UTC) |
 |---|---:|---|---|
-| _none_ | — | — | — |
+| `packages/qwen38-flash-tp1-c32-mtp5.safetensors` | 99.58 | `48e38ea1cd5cc54507595b7d3556ca4b3b5c32bcdbca6ada2a6feab918693dc4` | `20261026T011153.103561Z` |
+
+Export snapshot: 120.01 GiB device used / 1.61 GiB free, 75.80 GiB package
+fixed mappings, 112 graphs, 3,984 kernels. The measured breakdown replaces the
+estimate table in `docs/PRODUCTION_RECIPE.md`.
 
 The export also prints the per-rank memory inventory and the PLE table size.
 Replace the estimate table in `docs/PRODUCTION_RECIPE.md` with those measured

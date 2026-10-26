@@ -46,21 +46,30 @@ writes `config/development-signing-key.pem` and
 key and profile are gitignored. There is no official publisher identity, and the
 disclosure says so.
 
-## Memory envelope (estimates, not measurements)
+## Memory envelope (measured at export)
 
-| Component | Bytes |
+From the export log for
+`packages/qwen38-flash-tp1-c32-mtp5.safetensors` (106,925,374,464 bytes,
+SHA-256 `48e38ea1…`). This is an **export-time snapshot**, not serving usage:
+preparation resources are still resident, and Flare sizes serving capacity at
+load.
+
+| Component | Measured |
 |---|---|
-| Device weights | 73.5 GiB |
-| MTP draft weights | 1.6 GiB |
-| Expert-scale expansion | 3.4 GiB |
-| Graphs and scratch (TP1) | ~7 GiB |
-| PLE row cache | 1 GiB |
-| Reserve | 4 GiB |
+| Package fixed mappings | 75.80 GiB (77,614 MiB) |
+| — Weights and numeric constants | 72.30 GiB (74,030.84 MiB) |
+| — Graph scratch pools | 1.37 GiB (1,404.16 MiB) |
+| — Other owned tensors | 1.09 GiB (1,118.80 MiB) |
+| — Capture pool, operator scratch, graph I/O | 0.81 GiB |
+| Preparation-only storage (released after export) | 7.67 GiB (7,856.13 MiB) |
+| PyTorch allocated / reserved | 75.33 / 75.89 GiB |
+| Device used / free at snapshot | 120.01 / 1.61 GiB |
+| Device usage minus tracked storage | 36.55 GiB (driver, kernels, other processes) |
+| Captured graphs / kernels | 112 / 3,984 in 3,949 modules |
 
-That leaves roughly 25–30 GiB for KV, continuation rows and allocator slack on a
-121 GiB host, before the OS and page cache. The exporter prints the real
-inventory per rank; replace this table with measured values after the first
-export.
+The PLE table remains disk-backed; its 1 GiB row cache is allocated at serving,
+not included above. The 4 GiB reserve is enforced after preparation releases
+its 7.67 GiB of cache backing, not at this snapshot.
 
 ## What requires a re-export
 

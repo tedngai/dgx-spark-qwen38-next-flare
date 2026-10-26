@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "kind": "package",
+  "path": "packages/qwen38-flash-tp1-c32-mtp5.safetensors",
+  "size_bytes": 106925374464,
+  "sha256": "48e38ea1cd5cc54507595b7d3556ca4b3b5c32bcdbca6ada2a6feab918693dc4",
+  "export_log": "export-20261026T003931.%fZ.log",
+  "prepared_at": "20261026T011153.103561Z"
+}
