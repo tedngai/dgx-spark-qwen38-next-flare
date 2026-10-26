@@ -93,6 +93,8 @@ def main():
     parser.add_argument("--allow-missing-package", action="store_true",
                         help="Pre-preparation check: package, publisher and trust store may be absent")
     parser.add_argument("--hash-package", action="store_true", help="Also hash the package (slow)")
+    parser.add_argument("--expect-running", action="store_true",
+                        help="Post-start check: the service holds the port and host memory")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -172,23 +174,40 @@ def main():
     meminfo = Path("/proc/meminfo").read_text()
     available_kb = next(int(line.split()[1]) for line in meminfo.splitlines()
                         if line.startswith("MemAvailable:"))
-    checks["memory"] = {"passed": (available_kb << 10) >= (profile["host"].get("minimum_available_gib", 90) << 30),
-                        "available_gib": round((available_kb << 10) / (1 << 30), 1)}
+    minimum_gib = profile["host"].get("minimum_available_gib", 90)
+    checks["memory"] = {"passed": (available_kb << 10) >= (minimum_gib << 30),
+                        "available_gib": round((available_kb << 10) / (1 << 30), 1),
+                        "minimum_gib": minimum_gib}
 
-    checks["port"] = {"passed": port_free(args.port), "port": args.port}
+    port_bound = not port_free(args.port)
+    checks["port"] = {"passed": port_bound if args.expect_running else not port_bound,
+                      "port": args.port, "bound": port_bound}
 
     client = Client(args.base_url, timeout=10)
     try:
         info = client.info()
-        checks["service"] = {"passed": info["config"]["status"] == "ready",
+        checks["service"] = {"passed": info["config"]["status"] == "ready", "running": True,
                              "config": info["config"]}
         expected = profile.get("expected_config") or {}
         drift = {key: {"expected": value, "actual": info["config"].get(key)}
                  for key, value in expected.items() if info["config"].get(key) != value}
         checks["service_profile"] = {"passed": not drift, "drift": drift}
     except Exception as error:  # noqa: BLE001 - service may legitimately be stopped
-        checks["service"] = {"passed": True, "running": False,
+        checks["service"] = {"passed": not args.expect_running, "running": False,
                              "detail": f"{type(error).__name__}: {error}"}
+        checks["service_profile"] = {"passed": not args.expect_running,
+                                     "drift": None, "detail": "service not reachable"}
+
+    if args.expect_running:
+        # These two gates protect a cold start: free memory and a free port. While
+        # the service runs they invert, so record the serving observation instead
+        # of reusing the pre-start threshold.
+        ready = checks["service"].get("running") and checks["service"].get("passed")
+        checks["memory"].update({"passed": ready, "mode": "serving",
+                                 "note": "Host MemAvailable while serving; the "
+                                         f"{minimum_gib} GiB gate applies before start."})
+        checks["port"].update({"passed": bool(ready and port_bound), "mode": "serving",
+                               "note": "The port must be held by the serving container."})
 
     state = run(docker_argv("inspect", args.container,
                             "--format", "{{.State.Status}} {{.State.OOMKilled}} {{.RestartCount}}"))

@@ -17,6 +17,10 @@ python3 tests/validate_setup.py --allow-missing-package
 docker run --rm --gpus all nvidia/cuda:13.0.3-base-ubuntu24.04 nvidia-smi
 ```
 
+After `scripts/start.sh`, re-run the validator with `--expect-running`: the
+memory and port gates are cold-start gates, so in that mode they check the
+serving observation instead (service reachable, port held by the container).
+
 The second command must list the GB10. If Docker answers "could not select device
 driver with capabilities: [[gpu]]", the runtime step above did not take effect.
 

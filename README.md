@@ -64,7 +64,7 @@ scripts/accept-publisher.sh          # trust the local development signing key
 scripts/start.sh                     # serve and wait for /health
 scripts/status.sh
 
-python3 tests/validate_setup.py      # frozen-contract check, no inference
+python3 tests/validate_setup.py --expect-running   # contract + serving state, no inference
 python3 -B -m unittest discover -s tests -v
 ```
 
