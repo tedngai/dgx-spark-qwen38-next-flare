@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "kind": "image-build",
+  "tag": "flare-qwen38-prepare:3267c05",
+  "image_id": "sha256:1efcf7c0a6936ff54f0a5f5847c09f1db7f34b95bcd8025388b84c51ed0f76fc",
+  "flare_ref": "3267c054a1c3d8965191e4455d25da8bdb98f9b4",
+  "built_at": "20261026T001343.719214Z"
+}

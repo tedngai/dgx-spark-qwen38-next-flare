@@ -92,7 +92,13 @@ python3 tests/summarize.py
 
 | Image | Image ID | Flare ref | Built (UTC) |
 |---|---|---|---|
-| _none_ | — | — | — |
+| `flare-qwen38-prepare:3267c05` | `sha256:1efcf7c0a693` | `3267c05…` | `20261026T001343.719214Z` |
+| `flare-qwen38-serve:3267c05` | `sha256:84508a422576` | `3267c05…` | `20261026T001457.068785Z` |
+
+Both images were built on the Spark. Inside the prepare image,
+`torch 2.14.1+cu132` reports CUDA available on `NVIDIA GB10` with capability
+`(12, 1)`, and the checkout is the pinned `3267c05…` commit. The serve image is
+129 MB; the prepare image is 16.1 GB.
 
 ### Runtime package
 
