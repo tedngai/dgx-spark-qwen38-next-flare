@@ -1,5 +1,20 @@
 # Results and experiment history
 
+## 2026-10-26 — served and screened
+
+- Exported `packages/qwen38-flash-tp1-c32-mtp5.safetensors` (99.58 GiB,
+  SHA-256 `48e38ea1…`), signed it with the local development key and served it
+  as `qwen3.8-flash` on `127.0.0.1:8011`.
+- `tests/validate_setup.py --hash-package --expect-running` passes with zero
+  profile drift; interface and vision smoke both pass.
+- **24 offline unit tests pass** after the 200K tokenizer-probe fix.
+- Short decode: 37.4 / 49.6 / 79.2 / 102.9 tok/s at C1 / C2 / C4 / C8.
+- Prefill TTFT: 6.3 s at 16K, 12.2 s at 32K. Retrieval TTFT: 12.3 / 37.4 /
+  76.8 s at 32K / 100K / 200K; all codes found.
+- Known limits: no warm prefix reuse (0%), one intermittent C4 abort (3 of 10
+  rounds), and a snapshot pool that fills after about 25 completed requests.
+  Details and reports are below.
+
 ## 2026-10-25 — setup only, no inference
 
 - Created this workspace for **Qwen3.8-Flash-Next** on one DGX Spark (GB10,
