@@ -40,7 +40,7 @@
       "prefill_chunk_size": 4096,
       "mtp_draft_tokens": 5,
       "speculative_token_capacity": 128,
-      "autotune_effort": "default"
+      "autotune_effort": "off"
     }
   },
   "serving": {

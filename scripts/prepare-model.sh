@@ -56,6 +56,7 @@ log "Checkpoint: nvidia/Qwen3.8-Flash-Next-FP4-Local (SM121, TP1, 32 requests, M
   -e "HF_TOKEN=${HF_TOKEN:-}" \
   -e "PACKAGE_NAME=$(basename "$PACKAGE")" \
   -e "MAX_CONCURRENCY=${MAX_CONCURRENCY}" \
+  -e "AUTOTUNE_EFFORT=${AUTOTUNE_EFFORT:-off}" \
   -e "LOG_NAME=${log_name}" \
   -v "$ROOT/config:/config" \
   -v "$ROOT/cache:/cache" \

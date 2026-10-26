@@ -19,6 +19,7 @@ export PATH="/usr/local/cuda/bin:${PATH}"
   --prefill-chunk-size 4096 \
   --mtp-draft-tokens 5 \
   --speculative-token-capacity 128 \
+  --autotune-effort "${AUTOTUNE_EFFORT:-off}" \
   --verbose 2>&1 | tee "/logs/${LOG_NAME}"
 
 entry="$(grep -oP 'Exported cache entry: \K.*' "/logs/${LOG_NAME}" | tail -1 || true)"

@@ -172,5 +172,16 @@ Standing limitations:
 
 ## Excluded or failed runs
 
-No runs yet. When a run fails, keep its report here with the error and the
-reason it is excluded from a clean baseline.
+### 2026-10-25 — preparation attempt 1 (autotune enum)
+
+The checkpoint downloaded successfully (96 GiB in `cache/`), then preparation
+failed before export:
+
+```
+ValueError: 'default' is not a valid AutotuneEffort
+```
+
+The pinned Flare ref accepts `off/default/audit`; the pinned `flashinfer 0.7.1`
+accepts `off/low/medium/high/max`. The workspace now passes
+`--autotune-effort off` and records the deviation in
+`docs/PRODUCTION_RECIPE.md`. No package was produced and no inference was sent.

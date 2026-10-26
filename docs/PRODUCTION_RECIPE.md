@@ -11,6 +11,13 @@ set. Qwen3.8-Flash is a first-class TP1 recipe with prepared CUDA graphs and a
 Rust runtime, which is the point on a single Spark: no Python in the serving
 path, no runtime compilation.
 
+**`--autotune-effort off`.** The pinned Flare ref offers `off/default/audit`,
+but the pinned `flashinfer 0.7.1` enum accepts only `off/low/medium/high/max`.
+`default` and `audit` raise `ValueError`, so preparation uses `off`, which
+selects heuristic kernels without autotune races. This is a documented
+deviation from the recipe default; compare kernel timing before treating the
+package as performance-representative.
+
 **TP1, 32 prepared requests.** The recipe captures batch buckets through 32 and
 supports up to 64. Serving is capped at 32 (`[defaults] max_concurrency`) to keep
 KV backing predictable on 121 GiB shared DRAM.
