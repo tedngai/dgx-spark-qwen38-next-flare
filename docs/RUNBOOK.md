@@ -67,7 +67,13 @@ scripts/stop.sh --remove         # stop and delete
 ```
 
 `start.sh` publishes `127.0.0.1:8011` by default (`PORT`, `BIND_ADDR`). The
-container runs with `--restart unless-stopped` and `--ipc=host`.
+container runs with `--restart unless-stopped`, `--ipc=host` and
+`--security-opt seccomp=unconfined`.
+
+The seccomp override is required: Docker's builtin profile returns `EPERM` for
+`io_uring_setup`, which Flare's weight loader and disk-backed PLE table use. The
+containers run trusted NVIDIA images on a single-tenant host; do not reuse this
+setting for untrusted workloads.
 
 ## 5. Smoke and screens
 

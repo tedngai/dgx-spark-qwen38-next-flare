@@ -50,6 +50,7 @@ log "Checkpoint: nvidia/Qwen3.8-Flash-Next-FP4-Local (SM121, TP1, 32 requests, M
 
 "${DOCKER[@]}" run --rm --name flare-prepare \
   --gpus all --ipc=host \
+  --security-opt seccomp=unconfined \
   --user "$(id -u):$(id -g)" \
   -e HOME=/tmp \
   -e HF_HOME=/cache/huggingface \

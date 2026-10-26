@@ -185,3 +185,17 @@ The pinned Flare ref accepts `off/default/audit`; the pinned `flashinfer 0.7.1`
 accepts `off/low/medium/high/max`. The workspace now passes
 `--autotune-effort off` and records the deviation in
 `docs/PRODUCTION_RECIPE.md`. No package was produced and no inference was sent.
+
+### 2026-10-25 — preparation attempt 2 (io_uring blocked by seccomp)
+
+With `--autotune-effort off`, preparation reached weight loading and failed:
+
+```
+RuntimeError: io_uring bounce initialization failed: Operation not permitted;
+check liburing, kernel/container policy and locked-memory limits
+```
+
+The host reports `kernel.io_uring_disabled = 0` and unlimited memlock. A direct
+`io_uring_setup` probe returns `EPERM` under Docker's builtin seccomp profile
+and succeeds with `--security-opt seccomp=unconfined`. Preparation and serving
+now use that option; the trade-off is documented in `docs/RUNBOOK.md`.

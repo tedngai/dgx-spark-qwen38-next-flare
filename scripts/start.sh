@@ -75,6 +75,7 @@ log "Starting ${CONTAINER} from ${SERVE_IMAGE} on ${BIND_ADDR:-127.0.0.1}:${PORT
 "${DOCKER[@]}" run -d --name "$CONTAINER" \
   --restart "$RESTART_POLICY" \
   --gpus all --ipc=host \
+  --security-opt seccomp=unconfined \
   --user "$(id -u):$(id -g)" \
   -e HOME=/home/flare \
   -p "${BIND_ADDR:-127.0.0.1}:${PORT}:8000" \
