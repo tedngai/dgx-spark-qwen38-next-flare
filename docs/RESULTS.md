@@ -246,3 +246,23 @@ policy that the workspace can tune.
 Screens after this point restart the container before each run so every screen
 starts with an empty snapshot pool. Both aborted runs stay in `evidence/`, and
 the retry labels are reported separately.
+
+### 2026-10-26 — warm-cache screens (no prefix reuse observed)
+
+All eight warm runs (C1/2/4/8, each attempted twice) failed the harness gate:
+
+```
+RuntimeError: Warm run did not verify >=90% prefix reuse on every request
+```
+
+The warmup pass and the measured rounds send the identical prompt, but
+`usage.prompt_tokens_details.cached_tokens` was `0` on every request and the
+server's `reused_tokens` counter stayed `0` while `cached_pages` grew. Direct
+probes with identical 33-, 2,620-, 6,690- and 10,030-token prompts also
+returned `cached_tokens: 0`.
+
+This profile disables host prefix retention (`[prefix_cache] memory = ""` and
+`disk_limit = ""` in `config/config.toml`) so DRAM stays with weights and KV.
+The GPU snapshot slots did not produce a lookup hit in these runs. Enabling
+host retention is a profile change that needs a new memory envelope, so the
+warm rows are recorded as failed rather than tuned to pass.
