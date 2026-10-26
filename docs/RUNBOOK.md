@@ -20,6 +20,11 @@ docker run --rm --gpus all nvidia/cuda:13.0.3-base-ubuntu24.04 nvidia-smi
 The second command must list the GB10. If Docker answers "could not select device
 driver with capabilities: [[gpu]]", the runtime step above did not take effect.
 
+If Docker still answers `permission denied ... /var/run/docker.sock` in the
+current shell, the `docker` group has not reached that login session yet. Log
+out and back in, or start a shell with the group (`newgrp docker`). The scripts
+also fall back to `sg docker` for this case.
+
 ## 1. Build images
 
 ```bash

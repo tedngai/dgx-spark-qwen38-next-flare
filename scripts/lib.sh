@@ -31,11 +31,23 @@ warn() { printf '[%s] WARNING: %s\n' "$(date -u +%H:%M:%SZ)" "$*" >&2; }
 die() { printf '[%s] ERROR: %s\n' "$(date -u +%H:%M:%SZ)" "$*" >&2; exit 1; }
 
 # Docker access differs between an interactive admin shell and an agent shell.
-# Prefer the user's own socket access, fall back to passwordless sudo, else stop.
+# Prefer direct socket access, then the docker group via sg, then passwordless sudo.
 DOCKER=()
+
+# Run Docker with the docker group even before the login session picks it up.
+# `sg` is non-interactive for an existing group member and needs no sudo.
+docker_via_sg() {
+  local command
+  command="$(printf '%q ' docker "$@")"
+  sg docker -c "$command"
+}
+
 resolve_docker() {
   if docker info >/dev/null 2>&1; then
     DOCKER=(docker)
+  elif command -v sg >/dev/null 2>&1 && sg docker -c 'docker info' >/dev/null 2>&1; then
+    DOCKER=(docker_via_sg)
+    warn "Using 'sg docker' for Docker; log in again to pick up the docker group"
   elif command -v sudo >/dev/null && sudo -n docker info >/dev/null 2>&1; then
     DOCKER=(sudo docker)
     warn "Using passwordless sudo for Docker; add the user to the docker group to avoid this"

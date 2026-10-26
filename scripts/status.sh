@@ -39,7 +39,7 @@ else
   echo "health: unavailable (${BASE_URL})"
 fi
 
-awk '/MemTotal|MemAvailable|Cached|SwapTotal|SwapFree/ {printf "%-14s %8.1f GiB\n", $1, $2/1048576}' /proc/meminfo
+awk '/^(MemTotal|MemAvailable|Cached|SwapTotal|SwapFree):/ {printf "%-14s %8.1f GiB\n", $1, $2/1048576}' /proc/meminfo
 if command -v nvidia-smi >/dev/null; then
   nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,power.draw \
     --format=csv,noheader 2>/dev/null || true

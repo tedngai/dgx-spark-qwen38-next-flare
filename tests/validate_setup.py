@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import shlex
 import shutil
 import socket
 import subprocess
@@ -34,8 +35,26 @@ def run(command, timeout=30):
         return {"ok": False, "error": f"{type(error).__name__}: {error}"}
 
 
+_DOCKER = None
+
+
+def docker_argv(*args):
+    """Use direct Docker access, then the docker group via sg, then plain docker."""
+    global _DOCKER
+    if _DOCKER is None:
+        if run(["docker", "info"], timeout=10)["ok"]:
+            _DOCKER = "direct"
+        elif shutil.which("sg") and run(["sg", "docker", "-c", "docker info"], timeout=10)["ok"]:
+            _DOCKER = "sg"
+        else:
+            _DOCKER = "unavailable"
+    if _DOCKER == "sg":
+        return ["sg", "docker", "-c", shlex.join(["docker", *args])]
+    return ["docker", *args]
+
+
 def docker_access():
-    info = run(["docker", "info", "--format", "{{json .Runtimes}}"])
+    info = run(docker_argv("info", "--format", "{{json .Runtimes}}"))
     if not info["ok"]:
         detail = info.get("stderr") or info.get("error") or ""
         return {"ok": False, "detail": detail,
@@ -92,8 +111,8 @@ def main():
     gpu = run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"])
     checks["gpu"] = {"passed": gpu["ok"], "devices": gpu.get("stdout", "").splitlines()}
 
-    image = run(["docker", "image", "inspect", profile["image"]["serve_tag"],
-                 "--format", "{{.Id}}"])
+    image = run(docker_argv("image", "inspect", profile["image"]["serve_tag"],
+                            "--format", "{{.Id}}"))
     checks["serve_image"] = {"passed": image["ok"],
                              "image_id": image.get("stdout") or None,
                              "tag": profile["image"]["serve_tag"]}
@@ -171,8 +190,8 @@ def main():
         checks["service"] = {"passed": True, "running": False,
                              "detail": f"{type(error).__name__}: {error}"}
 
-    state = run(["docker", "inspect", args.container,
-                 "--format", "{{.State.Status}} {{.State.OOMKilled}} {{.RestartCount}}"])
+    state = run(docker_argv("inspect", args.container,
+                            "--format", "{{.State.Status}} {{.State.OOMKilled}} {{.RestartCount}}"))
     checks["container"] = {"passed": True, "state": state.get("stdout") or "absent"}
 
     passed = all(check["passed"] for check in checks.values())

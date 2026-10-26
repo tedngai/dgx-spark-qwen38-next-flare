@@ -44,6 +44,28 @@ docker run --rm --gpus all nvidia/cuda:13.0.3-base-ubuntu24.04 nvidia-smi
 python3 tests/validate_setup.py --allow-missing-package
 ```
 
+### Update — Docker prerequisite resolved (2026-10-25)
+
+The user ran the three commands above. `/etc/docker/daemon.json` now registers
+`nvidia-container-runtime`, the daemon restarted, and `atadmin` is in the
+`docker` group. The user's existing shell still reported `permission denied`
+because group membership applies at login; a GPU container run through
+`sg docker` succeeded (`NVIDIA GB10`, driver `580.159.03`, no processes).
+
+`tests/validate_setup.py` and `scripts/lib.sh` now fall back to `sg docker`
+before passwordless `sudo`, so the workspace can build and serve without a new
+login. After logging out and back in, the fallback becomes unnecessary.
+
+Re-run:
+
+```bash
+python3 tests/validate_setup.py --allow-missing-package
+```
+
+Result: Docker **PASS** (`nvidia` runtime registered), GPU **PASS**, disk
+838.9 GiB, memory 118.5 GiB, port 8011 free. Only the unbuilt serve image
+fails, as expected before `scripts/build-images.sh`.
+
 ## How to fill this document
 
 Run the stages in `docs/RUNBOOK.md`. Each command writes an append-only report

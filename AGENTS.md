@@ -19,8 +19,9 @@ ref in `configs/production.json`; this repo never vendors or patches it.
   `expected_config` is the recipe contract. If the live server differs, record
   the drift and fix the cause (package, flags, capacity) instead.
 - **Do not run `sudo`.** The host needs `sudo` for Docker group/runtime setup;
-  ask the user to run those commands. Scripts may use passwordless `sudo docker`
-  only as a fallback.
+  ask the user to run those commands. Scripts may use `sg docker` (group
+  membership without a new login) or passwordless `sudo docker` only as a
+  fallback.
 - **Pin, do not float.** Changing `engine.ref` or `image.*` invalidates prepared
   kernels and captured graphs. A new ref means a new package and a new baseline.
 
